@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="siteTitle">المنصة الرسمية للأستاذ إسماعيل بن محمد</title>
+    <!-- FontAwesome & Google Fonts -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+    <!-- Firebase (لتخزين بيانات الموقع بشكل مشترك بين كل الزوار) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    
+    <style>
+        :root {
+            --main-font: 'Cairo', sans-serif;
+            --bg-color: #0b0f19;
+            --card-bg: rgba(23, 32, 51, 0.85);
+            --card-border: rgba(255, 255, 255, 0.12);
+            --primary-accent: #38bdf8;
+            --gold-accent: #fbbf24;
+            --text-color: #f8fafc;
+            --text-secondary: #94a3b8;
+            --whatsapp-color: #25d366;
+            --blur-bg: blur(20px);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: var(--main-font); transition: all 0.2s ease-in-out; }
+        body { background-color: var(--bg-color); color: var(--text-color); line-height: 1.6; padding-bottom: 4rem; overflow-x: hidden; }
+
+        .container { max-width: 1150px; margin: 0 auto; padding: 0 0.8rem; }
+
+        .section-divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--card-border), var(--gold-accent), var(--card-border), transparent);
+            margin: 2rem 0;
+            border: none;
+        }
+
+        .glass-card {
+            background: var(--card-bg);
+            backdrop-filter: var(--blur-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+            padding: 1.2rem;
+            margin-bottom: 1.2rem;
+        }
+
+        nav {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0.8rem 1.2rem; margin-top: 0.8rem; border-radius: 20px;
+        }
+        .logo { font-weight: 900; font-size: 1.1rem; color: var(--gold-accent); }
+        .admin-nav-btn {
+            background: linear-gradient(135deg, var(--gold-accent), #f59e0b); border: none;
+            color: #000; padding: 0.5rem 1.1rem; border-radius: 30px; cursor: pointer; font-weight: bold; font-size: 0.85rem;
+        }
+
+        #mainSitePage { display: block; }
+        #adminPage { display: none; }
+
+        .profile-section { text-align: center; padding: 1rem 0.8rem; }
+        .profile-img-box {
+            position: relative; width: 180px; height: 180px; margin: 0 auto 0.6rem auto;
+            border-radius: 50%; padding: 4px; background: linear-gradient(135deg, var(--gold-accent), var(--primary-accent));
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.4);
+        }
+        .profile-img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #1e293b; }
+        .profile-name { font-size: 1.5rem; font-weight: 900; color: #fff; margin-bottom: 0.2rem; }
+        .profile-title { color: var(--gold-accent); font-weight: 700; font-size: 0.95rem; }
+        .profile-grades { color: var(--primary-accent); font-weight: 600; font-size: 0.85rem; margin-top: 0.1rem; }
+        .profile-bio { color: var(--text-secondary); margin-top: 0.4rem; font-size: 0.85rem; max-width: 800px; margin-inline: auto; }
+
+        .social-bar { display: flex; justify-content: center; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.8rem; }
+        .social-pill {
+            display: flex; align-items: center; gap: 0.4rem; padding: 0.4rem 1rem;
+            border-radius: 30px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--card-border);
+            color: #fff; text-decoration: none; font-weight: 600; font-size: 0.85rem;
+        }
+
+        .section-header {
+            font-size: 1.2rem; font-weight: 800; margin: 1.2rem 0 0.8rem 0;
+            display: flex; align-items: center; gap: 0.5rem; color: #fff; border-right: 4px solid var(--gold-accent); padding-right: 0.6rem;
+        }
+
+        /* Fixed 2-Column Grid for Store Notes */
+        .notes-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.8rem;
+        }
+
+        .grid-general {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 1rem;
+        }
+
+        .store-card {
+            background: rgba(15, 23, 42, 0.9); border: 1px solid var(--card-border); border-radius: 14px;
+            overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
+        }
+        .store-img-wrapper {
+            width: 100%; height: 160px; background: #0b0f19; display: flex; align-items: center; justify-content: center;
+            padding: 0.3rem; border-bottom: 1px solid var(--card-border);
+        }
+        .store-card-img { width: 100%; height: 100%; object-fit: contain; }
+        .store-card-body { padding: 0.7rem; display: flex; flex-direction: column; justify-content: space-between; flex-grow: 1; }
+        .grade-badge {
+            display: inline-block; background: rgba(251, 191, 36, 0.15); color: var(--gold-accent);
+            padding: 0.2rem 0.5rem; border-radius: 6px; font-weight: bold; font-size: 0.75rem; margin-bottom: 0.3rem;
+        }
+        .buy-btn {
+            width: 100%; background: var(--whatsapp-color); color: #fff; border: none;
+            padding: 0.6rem; border-radius: 8px; font-weight: bold; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 0.4rem; margin-top: 0.6rem; font-size: 0.85rem;
+        }
+
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); backdrop-filter: blur(10px); display: none;
+            justify-content: center; align-items: center; z-index: 1000; padding: 1rem;
+        }
+        .modal-box { width: 100%; max-width: 420px; text-align: right; }
+        .form-group-modal { margin-bottom: 0.8rem; }
+        .form-group-modal label { display: block; margin-bottom: 0.2rem; font-size: 0.8rem; font-weight: bold; color: var(--gold-accent); }
+        .form-group-modal input, .form-group-modal select {
+            width: 100%; padding: 0.65rem; background: #1e293b; border: 1px solid var(--card-border);
+            border-radius: 8px; color: #fff; font-size: 0.85rem; outline: none;
+        }
+
+        .admin-page-box { background: #0f172a; border: 2px solid var(--gold-accent); border-radius: 20px; padding: 1.2rem; margin-top: 1rem; }
+        .form-group { margin-bottom: 0.8rem; text-align: right; }
+        .form-group label { display: block; margin-bottom: 0.2rem; font-weight: bold; font-size: 0.8rem; color: #cbd5e1; }
+        .form-group input, .form-group textarea {
+            width: 100%; padding: 0.65rem; background: #1e293b; border: 1px solid var(--card-border);
+            border-radius: 8px; color: #fff; font-size: 0.85rem; outline: none;
+        }
+        .upload-card {
+            background: rgba(56, 189, 248, 0.05); padding: 0.8rem; border-radius: 10px;
+            border: 1px dashed var(--primary-accent); margin-bottom: 0.8rem; text-align: center;
+        }
+        .file-btn {
+            display: inline-block; background: #8b5cf6; color: #fff; padding: 0.5rem 1rem;
+            border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 0.3rem; font-size: 0.8rem;
+        }
+        .btn-action {
+            background: var(--primary-accent); color: #000; border: none; padding: 0.7rem;
+            border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; font-size: 0.9rem;
+        }
+        .btn-edit { background: #f59e0b; padding: 0.3rem 0.6rem; font-size: 0.75rem; border: none; border-radius: 6px; color: #000; font-weight:bold; cursor: pointer; margin-left: 0.3rem; }
+        .btn-danger { background: #ef4444; padding: 0.3rem 0.6rem; font-size: 0.75rem; border: none; border-radius: 6px; color: #fff; cursor: pointer; }
+        .list-row { display: flex; justify-content: space-between; align-items: center; background: #1e293b; padding: 0.6rem; border-radius: 8px; margin-bottom: 0.4rem; }
+        
+        .video-box video { width: 100%; height: 200px; border-radius: 10px; background: #000; }
+
+        .global-admin-btns {
+            margin-top: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+        }
+        .btn-save-all { background: linear-gradient(135deg, #10b981, #059669); color: #fff; font-size: 1rem; padding: 0.9rem; border-radius: 10px; border: none; font-weight: bold; cursor: pointer; }
+        .btn-clear-all { background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff; font-size: 0.9rem; padding: 0.7rem; border-radius: 10px; border: none; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+
+        <!-- PAGE 1: PUBLIC SITE -->
+        <div id="mainSitePage">
+            <!-- Nav -->
+            <nav class="glass-card">
+                <div class="logo" id="navLogoText">منصة الأستاذ إسماعيل بن محمد</div>
+                <button class="admin-nav-btn" onclick="openLoginModal()"><i class="fas fa-lock"></i> لوحة الأدمن</button>
+            </nav>
+
+            <!-- Profile Section -->
+            <header class="glass-card profile-section">
+                <div class="profile-img-box">
+                    <img src="https://via.placeholder.com/180" alt="صورة الأستاذ" class="profile-img" id="profImg">
+                </div>
+                <h1 class="profile-name" id="profName">الأستاذ / إسماعيل بن محمد</h1>
+                <p class="profile-title" id="profTitle">معلم اللغة العربية للمرحلتين الإعدادية والثانوية الأزهرية</p>
+                <p class="profile-grades" id="profGrades"><i class="fas fa-graduation-cap"></i> الصفوف الدراسية: المرحلة الإعدادية والثانوية الأزهرية</p>
+                <p class="profile-bio" id="profBio">طريقك للتميز في المواد العربية بالأزهر الشريف | من الفهم إلى الإتقان</p>
+
+                <div class="social-bar" id="phonesBar"></div>
+            </header>
+
+            <hr class="section-divider">
+
+            <!-- Direct Links Section -->
+            <h2 class="section-header"><i class="fas fa-link"></i> اللينكات المباشرة وقنوات التواصل</h2>
+            <div class="grid-general" id="groupsGrid"></div>
+
+            <hr class="section-divider">
+
+            <!-- Fixed Subjects Section -->
+            <h2 class="section-header"><i class="fas fa-book-reader"></i> المواد الدراسية والتخصصات</h2>
+            <div class="grid-general" id="subjectsGrid"></div>
+
+            <hr class="section-divider">
+
+            <!-- Hadith & Wisdom -->
+            <h2 class="section-header"><i class="fas fa-kaaba"></i> الأحاديث الشريفة والحكم</h2>
+            <div class="glass-card">
+                <p style="color: var(--gold-accent); font-weight: bold; font-size: 0.8rem;">حديث شريف:</p>
+                <p style="font-size: 0.95rem; font-weight: 600; margin-top: 0.1rem;" id="hadithText">«مَنْ سَلَكَ طَرِيقًا يَلْتَمِسُ فِيهِ عِلْمًا، سَهَّلَ اللَّهُ لَهُ بِهِ طَرِيقًا إِلَى الْجَنَّةِ»</p>
+            </div>
+            <div class="glass-card" style="border-right: 4px solid var(--primary-accent);">
+                <p style="color: var(--primary-accent); font-weight: bold; font-size: 0.8rem;">حكمة اليوم:</p>
+                <p style="font-size: 0.95rem; font-weight: 600; margin-top: 0.1rem;" id="wisdomText">«العزيمة والسيطرة الاستمرار، والتوكل على الله، الوصول إلى ما تسعى إليه.»</p>
+            </div>
+
+            <hr class="section-divider">
+
+            <!-- Locations Section -->
+            <h2 class="section-header"><i class="fas fa-map-marker-alt"></i> أماكن الحضور والدروس</h2>
+            <div class="grid-general">
+                <div class="glass-card" style="border-top: 3px solid var(--primary-accent);">
+                    <div style="color:var(--primary-accent); font-weight:bold; margin-bottom:0.3rem;"><i class="fas fa-building"></i> في السنتر:</div>
+                    <p style="font-size:0.9rem;">شارع شلتوت بعد كافية صدام [ بجوار الأستاذ تامر دياب ] - ميت العز كبري السنترال.</p>
+                </div>
+                <div class="glass-card" style="border-top: 3px solid var(--gold-accent);">
+                    <div style="color:var(--gold-accent); font-weight:bold; margin-bottom:0.3rem;"><i class="fas fa-laptop-house"></i> أونلاين:</div>
+                    <p style="font-size:0.9rem;">مباشر عبر برنامج زوم (Zoom) وجوجل ميت (Google Meet).</p>
+                </div>
+            </div>
+
+            <hr class="section-divider">
+
+            <!-- Store Notes (Always 2 Per Row) -->
+            <h2 class="section-header"><i class="fas fa-store"></i> متجر المذكرات والكتب الرسمية</h2>
+            <div class="notes-grid" id="notesGrid"></div>
+
+            <hr class="section-divider">
+
+            <!-- Videos Section -->
+            <h2 class="section-header"><i class="fas fa-video"></i> معارض الفيديوهات والشروحات</h2>
+            <div class="grid-general" id="videosGrid"></div>
+        </div>
+
+        <!-- PAGE 2: ADMIN PAGE -->
+        <div id="adminPage">
+            <div class="admin-page-box">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.2rem; border-bottom:1px solid var(--card-border); padding-bottom:0.8rem;">
+                    <h2 style="color:var(--gold-accent); font-size:1.2rem;"><i class="fas fa-sliders-h"></i> لوحة تحكم الأدمن (Admin)</h2>
+                    <button onclick="goToMainSite()" class="admin-nav-btn"><i class="fas fa-arrow-right"></i> الرجوع للموقع</button>
+                </div>
+
+                <!-- Password Settings -->
+                <h3 style="color:var(--primary-accent); margin-bottom:0.6rem;">🔐 إعدادات كلمة السر:</h3>
+                <div class="form-group"><label>تغيير كلمة سر الأستاذ:</label><input type="password" id="newTeacherPass" placeholder="كلمة السر الجديدة للأستاذ (الافتراضية: 1111)"></div>
+                <button class="btn-action" style="margin-bottom:1.5rem; background:#f59e0b;" onclick="updateTeacherPassword()">تحديث كلمة السر للأستاذ 🔑</button>
+
+                <hr class="section-divider">
+
+                <!-- 1. Profile Data -->
+                <h3 style="color:var(--primary-accent); margin-bottom:0.6rem;">1. صورة البروفايل وبيانات الأستاذ:</h3>
+                <div class="upload-card">
+                    <label style="color:var(--gold-accent); font-weight:bold;"><i class="fas fa-image"></i> رفع صورة البروفايل أونلاين:</label><br>
+                    <label class="file-btn">
+                        اختيار صورة شخصية
+                        <input type="file" id="localImgFile" accept="image/*" onchange="uploadProfileImageOnline(event)" style="display:none;">
+                    </label>
+                    <p id="profStatus" style="color:var(--whatsapp-color); margin-top:0.3rem; font-size:0.8rem; font-weight:bold;"></p>
+                </div>
+                <div class="form-group"><label>اسم المنصة:</label><input type="text" id="siteNameInput"></div>
+                <div class="form-group"><label>اسم الأستاذ:</label><input type="text" id="profNameInput"></div>
+                <div class="form-group"><label>التخصص:</label><input type="text" id="profTitleInput"></div>
+                <div class="form-group"><label>الصفوف الدراسية:</label><input type="text" id="profGradesInput"></div>
+                <div class="form-group"><label>السيرة الذاتية (Bio):</label><textarea id="profBioInput" rows="2"></textarea></div>
+
+                <hr class="section-divider">
+
+                <!-- 2. Fixed Subjects Description Edit -->
+                <h3 style="color:var(--primary-accent); margin-bottom:0.6rem;">2. تعديل وصف المواد الدراسية الثابتة:</h3>
+                <div class="form-group"><label>وصف الصرف:</label><textarea id="descSarf" rows="2"></textarea></div>
+                <div class="form-group"><label>وصف النحو:</label><textarea id="descNahw" rows="2"></textarea></div>
+                <div class="form-group"><label>وصف البلاغة:</label><textarea id="descBalagha" rows="2"></textarea></div>
+                <div class="form-group"><label>وصف الأدب والنصوص:</label><textarea id="descAdab" rows="2"></textarea></div>
+
+                <hr class="section-divider">
+
+                <!-- 3. Store Notes -->
+                <h3 style="color:var(--primary-accent); margin-bottom:0.6rem;">3. إدارة المذكرات المتوفرة (إضافة وتعديل وحذف):</h3>
+                <input type="hidden" id="editingNoteIndex" value="-1">
+                <div class="form-group"><label>اسم المذكرة:</label><input type="text" id="noteTitleIn"></div>
+                <div class="form-group"><label>الصف الدراسي:</label><input type="text" id="noteGradeIn" placeholder="مثال: الصف الثالث الثانوي الأزهري"></div>
+                <div class="upload-card">
+                    <label style="color:var(--gold-accent); font-weight:bold;"><i class="fas fa-file-image"></i> رفع/تغيير غلاف المذكرة أونلاين:</label><br>
+                    <label class="file-btn">
+                        اختر الغلاف
+                        <input type="file" accept="image/*" id="noteImgFile" onchange="uploadNoteImgOnline(event)" style="display:none;">
+                    </label>
+                    <p id="noteFileStatus" style="color:var(--whatsapp-color); margin-top:0.3rem; font-size:0.8rem; font-weight:bold;"></p>
+                </div>
+                <button class="btn-action" id="saveNoteBtn" onclick="addOrUpdateNote()">حفظ المذكرة للقائمة 🚀</button>
+                <div id="notesListAdmin" style="margin-top:0.8rem;"></div>
+
+                <hr class="section-divider">
+
+                <!-- 4. Direct Links -->
+                <h3 style="color:var(--primary-accent); margin-bottom:0.6rem;">4. إدارة اللينكات المباشرة والجروبات:</h3>
+                <input type="hidden" id="editingGroupIndex" value="-1">
+                <div class="form-group"><label>اسم اللينك:</label><input type="text" id="groupNameIn"></div>
+                <div class="form-group"><label>الرابط (Link):</label><input type="text" id="groupLinkIn" placeholder="https://..."></div>
+                <button class="btn-action" id="saveGroupBtn" onclick="addOrUpdateGroup()">حفظ اللينك 🔗</button>
+                <div id="groupsListAdmin" style="margin-top:0.8rem;"></div>
+
+                <hr class="section-divider">
+
+                <!-- 5. Videos -->
+                <h3 style="color:var(--primary-accent); margin-bottom:0.6rem;">5. رفع وإدارة الشروحات والفيديوهات:</h3>
+                <input type="hidden" id="editingVideoIndex" value="-1">
+                <div class="form-group"><label>عنوان الفيديو:</label><input type="text" id="vidTitleIn"></div>
+                <div class="upload-card">
+                    <label style="color:var(--gold-accent); font-weight:bold;"><i class="fas fa-video"></i> اختر فيديو من جهازك:</label><br>
+                    <label class="file-btn" style="background:#059669;">
+                        رفع الفيديو أونلاين
+                        <input type="file" accept="video/*" id="vidFileIn" onchange="uploadVideoOnline(event)" style="display:none;">
+                    </label>
+                    <p id="vidFileStatus" style="color:var(--whatsapp-color); margin-top:0.3rem; font-size:0.8rem; font-weight:bold;"></p>
+                </div>
+                <button class="btn-action" id="saveVidBtn" onclick="addOrUpdateVideo()">حفظ الفيديو 🎬</button>
+                <div id="videosListAdmin" style="margin-top:0.8rem;"></div>
+
+                <hr class="section-divider">
+
+                <!-- 6. Phones -->
+                <h3 style="color:var(--primary-accent); margin-bottom:0.6rem;">6. إضافة رقم واتساب:</h3>
+                <div class="form-group"><label>رقم التليفون:</label><input type="text" id="phoneIn" placeholder="01158081761"></div>
+                <button class="btn-action" onclick="addPhone()">إضافة الرقم 📱</button>
+                <div id="phonesListAdmin" style="margin-top:0.8rem;"></div>
+
+                <hr class="section-divider">
+
+                <!-- Global Action Buttons -->
+                <div class="global-admin-btns">
+                    <button class="btn-save-all" onclick="saveAllChangesGlobal()"><i class="fas fa-save"></i> حفظ الكلي ورفع التعديلات للموقع 💾</button>
+                    <button class="btn-clear-all" onclick="clearAllSiteData()"><i class="fas fa-trash-alt"></i> تنظيف وإعادة ضبط الموقع بالكامل 🗑️</button>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Modals -->
+    <div class="modal-overlay" id="loginModal">
+        <div class="glass-card modal-box" style="text-align:center;">
+            <h3 style="margin-bottom: 0.8rem; color: var(--gold-accent);"><i class="fas fa-user-shield"></i> دخول صفحة الأدمن</h3>
+            <div class="form-group-modal">
+                <input type="password" id="adminPassInput" placeholder="أدخل كلمة السر...">
+            </div>
+            <button class="btn-action" onclick="verifyLogin()">الدخول 🚀</button>
+            <p style="text-align:center; color:#ef4444; margin-top:0.8rem; cursor:pointer;" onclick="closeLoginModal()">إلغاء</p>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="orderModal">
+        <div class="glass-card modal-box">
+            <h3 style="color:var(--gold-accent); margin-bottom:0.2rem;"><i class="fas fa-shopping-cart"></i> استكمال بيانات طلب المذكرة</h3>
+            <p id="orderItemTitle" style="color:var(--primary-accent); font-weight:bold; font-size:0.9rem; margin-bottom:0.8rem;"></p>
+            
+            <div class="form-group-modal">
+                <label>الاسم بالكامل:</label>
+                <input type="text" id="orderName" placeholder="اكتب اسمك الثلاثي...">
+            </div>
+            
+            <div class="form-group-modal">
+                <label>الصف الدراسي:</label>
+                <input type="text" id="orderGrade" placeholder="مثال: الصف الثالث الثانوي الأزهري">
+            </div>
+
+            <div class="form-group-modal">
+                <label>صفة الطالب / مقدم الطلب:</label>
+                <select id="orderRole">
+                    <option value="طالب">طالب</option>
+                    <option value="ولي أمر">ولي أمر</option>
+                    <option value="معلم / مكتبة">معلم / مكتبة</option>
+                </select>
+            </div>
+
+            <div class="form-group-modal">
+                <label>المدينة / المحافظة:</label>
+                <input type="text" id="orderCity" placeholder="مثال: الشرقية - الزقازيق">
+            </div>
+
+            <button class="btn-action" style="background:var(--whatsapp-color); color:#fff; margin-top:0.6rem;" onclick="sendOrderData()">
+                <i class="fab fa-whatsapp"></i> إرسال الطلب عبر الواتساب
+            </button>
+            <p style="text-align:center; color:#ef4444; margin-top:0.6rem; cursor:pointer;" onclick="closeOrderModal()">إلغاء</p>
+        </div>
+    </div>
+
+    <script>
+        // ================== Firebase Setup ==================
+        const firebaseConfig = {
+            apiKey: "AIzaSyAhwQd89qRRmlBQQWthack6SjB56013ba4",
+            authDomain: "lkk33-3daaf.firebaseapp.com",
+            projectId: "lkk33-3daaf",
+            storageBucket: "lkk33-3daaf.firebasestorage.app",
+            messagingSenderId: "634924398214",
+            appId: "1:634924398214:web:5b4fb8a1e1f8b175144307"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const siteDocRef = db.collection('site').doc('main');
+
+        // كاش محلي في الذاكرة، بيتحمّل مرة واحدة من Firestore عند فتح الصفحة
+        let siteData = {};
+        let siteDataLoaded = false;
+
+        async function loadAllDataFromFirestore() {
+            try {
+                const snap = await siteDocRef.get();
+                siteData = snap.exists ? (snap.data() || {}) : {};
+            } catch (e) {
+                console.error('تعذر تحميل بيانات الموقع من Firestore', e);
+                siteData = {};
+            }
+            siteDataLoaded = true;
+        }
+
+        // نفس الواجهة القديمة (getStorageItem / setStorageItem) بس دلوقتي بتتعامل مع Firestore
+        function getStorageItem(key) {
+            return siteData[key] !== undefined ? siteData[key] : null;
+        }
+        function setStorageItem(key, val) {
+            siteData[key] = val;
+            siteDocRef.set({ [key]: val }, { merge: true }).catch(e => {
+                console.error('تعذر حفظ البيانات على Firestore', e);
+                alert('حصل خطأ أثناء الحفظ أونلاين، تأكد من اتصال الإنترنت وحاول تاني.');
+            });
+        }
+        // ======================================================
+
+        let selectedNote = { title: '', grade: '' };
+        let primaryPhone = "201158081761";
+        let tempNoteImgUrl = "";
+        let tempVidUrl = "";
+        let tempProfImgUrl = "";
+
+        // CLOUDINARY DIRECT API CONNECTION
+        const CLOUD_NAME = "pneaavyp";
+        const UPLOAD_PRESET = "ml_default";
+
+        async function uploadFileToCloud(file, resourceType = "image") {
+            const formData = new FormData();
+            formData.append("file", file);
+            formData.append("upload_preset", UPLOAD_PRESET);
+
+            const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/${resourceType}/upload`, {
+                method: "POST",
+                body: formData
+            });
+
+            if(!res.ok) throw new Error("Upload Failed");
+
+            const data = await res.json();
+            return data.secure_url;
+        }
+
+        function openLoginModal() { document.getElementById('loginModal').style.display = 'flex'; }
+        function closeLoginModal() { document.getElementById('loginModal').style.display = 'none'; }
+
+        function verifyLogin() {
+            const entered = document.getElementById('adminPassInput').value;
+            const teacherPass = getStorageItem('teacher_pass') || '1111';
+            
+            // Hardcoded Developer Password: admin
+            if(entered === 'admin' || entered === teacherPass) {
+                closeLoginModal();
+                document.getElementById('adminPassInput').value = '';
+                document.getElementById('mainSitePage').style.display = 'none';
+                document.getElementById('adminPage').style.display = 'block';
+                window.scrollTo(0, 0);
+                initAdminPanelData();
+            } else { 
+                alert('كلمة السر غير صحيحة!'); 
+            }
+        }
+
+        function updateTeacherPassword() {
+            const newP = document.getElementById('newTeacherPass').value;
+            if(!newP) { alert('ادخل كلمة السر الجديدة أولاً'); return; }
+            setStorageItem('teacher_pass', newP);
+            document.getElementById('newTeacherPass').value = '';
+            alert('تم تغيير كلمة السر للأستاذ بنجاح! 🔑');
+        }
+
+        function goToMainSite() {
+            document.getElementById('adminPage').style.display = 'none';
+            document.getElementById('mainSitePage').style.display = 'block';
+            window.scrollTo(0, 0);
+            loadSiteData();
+        }
+
+        async function uploadProfileImageOnline(e) {
+            const file = e.target.files[0];
+            if(!file) return;
+            document.getElementById('profStatus').innerText = "جاري الرفع أونلاين...";
+            try {
+                tempProfImgUrl = await uploadFileToCloud(file, "image");
+                document.getElementById('profStatus').innerText = "تم الرفع أونلاين بنجاح!";
+            } catch(err) {
+                document.getElementById('profStatus').innerText = "حدث خطأ أثناء الرفع السحابي.";
+            }
+        }
+
+        async function uploadNoteImgOnline(e) {
+            const file = e.target.files[0];
+            if(!file) return;
+            document.getElementById('noteFileStatus').innerText = "جاري رفع الغلاف...";
+            try {
+                tempNoteImgUrl = await uploadFileToCloud(file, "image");
+                document.getElementById('noteFileStatus').innerText = "تم رفع الغلاف أونلاين بنجاح!";
+            } catch(err) {
+                document.getElementById('noteFileStatus').innerText = "حدث خطأ أثناء رفع الغلاف.";
+            }
+        }
+
+        async function uploadVideoOnline(e) {
+            const file = e.target.files[0];
+            if(!file) return;
+            document.getElementById('vidFileStatus').innerText = "جاري رفع الفيديو أونلاين...";
+            try {
+                tempVidUrl = await uploadFileToCloud(file, "video");
+                document.getElementById('vidFileStatus').innerText = "تم رفع الفيديو أونلاين بنجاح!";
+            } catch(err) {
+                document.getElementById('vidFileStatus').innerText = "حدث خطأ أثناء رفع الفيديو.";
+            }
+        }
+
+        function loadSiteData() {
+            const config = getStorageItem('site_config') || {};
+
+            document.getElementById('siteTitle').innerText = config.siteName || "منصة الأستاذ إسماعيل بن محمد";
+            document.getElementById('navLogoText').innerText = config.siteName || "منصة الأستاذ إسماعيل بن محمد";
+            document.getElementById('profName').innerText = config.profName || "الأستاذ / إسماعيل بن محمد";
+            document.getElementById('profTitle').innerText = config.profTitle || "معلم اللغة العربية للمرحلتين الإعدادية والثانوية الأزهرية";
+            document.getElementById('profGrades').innerHTML = `<i class="fas fa-graduation-cap"></i> ${config.profGrades || "المرحلة الإعدادية والثانوية الأزهرية"}`;
+            document.getElementById('profBio').innerText = config.profBio || "طريقك للتميز في المواد العربية بالأزهر الشريف | من الفهم إلى الإتقان";
+
+            if(config.profImg) document.getElementById('profImg').src = config.profImg;
+
+            const phones = getStorageItem('site_phones') || ["01158081761", "01099863796"];
+            if(phones.length > 0) primaryPhone = phones[0];
+            const pBar = document.getElementById('phonesBar');
+            pBar.innerHTML = '';
+            phones.forEach(p => {
+                pBar.innerHTML += `<a href="https://wa.me/20${p.replace(/\s+/g,'')}" target="_blank" class="social-pill"><i class="fab fa-whatsapp"></i> واتساب: ${p}</a>`;
+            });
+
+            const groups = getStorageItem('site_groups') || [
+                { name: "قناة التليجرام الرسمية", link: "#" },
+                { name: "جروب الواتساب المباشر", link: "#" }
+            ];
+            const gGrid = document.getElementById('groupsGrid');
+            gGrid.innerHTML = '';
+            groups.forEach(g => {
+                gGrid.innerHTML += `
+                    <div class="glass-card" style="display:flex; justify-content:space-between; align-items:center; padding:0.8rem;">
+                        <div><i class="fas fa-link" style="color:var(--gold-accent);"></i> <strong style="margin-right:0.4rem;">${g.name}</strong></div>
+                        <a href="${g.link}" target="_blank" class="social-pill" style="padding:0.3rem 0.8rem; background:var(--primary-accent); color:#000; font-weight:bold;">الرابط 🚀</a>
+                    </div>
+                `;
+            });
+
+            const subDesc = getStorageItem('site_subjects_desc') || {
+                sarf: "دراسة الصيغ والأوزان والتغيرات الصرفية بسهولة ويسر.",
+                nahw: "تأسيس شامل في قواعد الإعراب والتركيب النحوي للمنهج الأزهري كاملاً.",
+                balagha: "شرح أسرار البيان والظواهر البلاغية مع تدريبات مكثفة على الآيات القرآنية والشواهد.",
+                adab: "تحليل الأدب وتاريخ العصور والنصوص المقررة بفهم عميق."
+            };
+
+            const fixedSubjects = [
+                { name: "الصرف", desc: subDesc.sarf },
+                { name: "النحو", desc: subDesc.nahw },
+                { name: "البلاغة", desc: subDesc.balagha },
+                { name: "الأدب والنصوص", desc: subDesc.adab }
+            ];
+
+            const sGrid = document.getElementById('subjectsGrid');
+            sGrid.innerHTML = '';
+            fixedSubjects.forEach(s => {
+                sGrid.innerHTML += `
+                    <div class="glass-card">
+                        <h3 style="color:var(--gold-accent); margin-bottom:0.3rem; font-size:1.05rem;"><i class="fas fa-book"></i> ${s.name}</h3>
+                        <p style="color:var(--text-secondary); font-size:0.85rem;">${s.desc}</p>
+                    </div>
+                `;
+            });
+
+            const notes = getStorageItem('site_notes') || [];
+            const nGrid = document.getElementById('notesGrid');
+            nGrid.innerHTML = '';
+            notes.forEach(n => {
+                nGrid.innerHTML += `
+                    <div class="store-card">
+                        <div class="store-img-wrapper">
+                            <img src="${n.img || 'https://via.placeholder.com/400x500'}" class="store-card-img" alt="غلاف المذكرة">
+                        </div>
+                        <div class="store-card-body">
+                            <div>
+                                <span class="grade-badge"><i class="fas fa-graduation-cap"></i> ${n.grade}</span>
+                                <h3 style="font-size:0.85rem; color:#fff; margin-top:0.2rem; line-height:1.2;">${n.title}</h3>
+                            </div>
+                            <button class="buy-btn" onclick="openOrderModal('${n.title}', '${n.grade}')">
+                                <i class="fab fa-whatsapp"></i> طلب
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            const videos = getStorageItem('site_videos') || [];
+            const vGrid = document.getElementById('videosGrid');
+            vGrid.innerHTML = '';
+            if(videos.length === 0) {
+                vGrid.innerHTML = `<p style="color:var(--text-secondary); grid-column: 1/-1;">لا توجد فيديوهات مضافة حالياً.</p>`;
+            } else {
+                videos.forEach(v => {
+                    vGrid.innerHTML += `
+                        <div class="glass-card video-box" style="padding:0.6rem;">
+                            <h4 style="margin-bottom:0.4rem; color:var(--gold-accent); font-size:0.9rem;"><i class="fas fa-play-circle"></i> ${v.title}</h4>
+                            <video controls src="${v.src}"></video>
+                        </div>
+                    `;
+                });
+            }
+        }
+
+        function initAdminPanelData() {
+            const config = getStorageItem('site_config') || {};
+            document.getElementById('siteNameInput').value = config.siteName || "منصة الأستاذ إسماعيل بن محمد";
+            document.getElementById('profNameInput').value = config.profName || "الأستاذ / إسماعيل بن محمد";
+            document.getElementById('profTitleInput').value = config.profTitle || "معلم اللغة العربية للمرحلتين الإعدادية والثانوية الأزهرية";
+            document.getElementById('profGradesInput').value = config.profGrades || "المرحلة الإعدادية والثانوية الأزهرية";
+            document.getElementById('profBioInput').value = config.profBio || "طريقك للتميز في المواد العربية بالأزهر الشريف | من الفهم إلى الإتقان";
+
+            const subDesc = getStorageItem('site_subjects_desc') || {
+                sarf: "دراسة الصيغ والأوزان والتغيرات الصرفية بسهولة ويسر.",
+                nahw: "تأسيس شامل في قواعد الإعراب والتركيب النحوي للمنهج الأزهري كاملاً.",
+                balagha: "شرح أسرار البيان والظواهر البلاغية مع تدريبات مكثفة على الآيات القرآنية والشواهد.",
+                adab: "تحليل الأدب وتاريخ العصور والنصوص المقررة بفهم عميق."
+            };
+
+            document.getElementById('descSarf').value = subDesc.sarf;
+            document.getElementById('descNahw').value = subDesc.nahw;
+            document.getElementById('descBalagha').value = subDesc.balagha;
+            document.getElementById('descAdab').value = subDesc.adab;
+
+            renderAdminLists();
+        }
+
+        function renderAdminLists() {
+            const notes = getStorageItem('site_notes') || [];
+            const nContainer = document.getElementById('notesListAdmin');
+            nContainer.innerHTML = '';
+            notes.forEach((n, idx) => {
+                nContainer.innerHTML += `
+                    <div class="list-row">
+                        <span>📖 <strong>${n.title}</strong> (${n.grade})</span>
+                        <div>
+                            <button class="btn-edit" onclick="editNote(${idx})">تعديل ✏️</button>
+                            <button class="btn-danger" onclick="deleteNote(${idx})">حذف 🗑️</button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            const groups = getStorageItem('site_groups') || [];
+            const gContainer = document.getElementById('groupsListAdmin');
+            gContainer.innerHTML = '';
+            groups.forEach((g, idx) => {
+                gContainer.innerHTML += `
+                    <div class="list-row">
+                        <span>🔗 <strong>${g.name}:</strong> ${g.link}</span>
+                        <div>
+                            <button class="btn-edit" onclick="editGroup(${idx})">تعديل ✏️</button>
+                            <button class="btn-danger" onclick="deleteGroup(${idx})">حذف 🗑️</button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            const vids = getStorageItem('site_videos') || [];
+            const vContainer = document.getElementById('videosListAdmin');
+            vContainer.innerHTML = '';
+            vids.forEach((v, idx) => {
+                vContainer.innerHTML += `
+                    <div class="list-row">
+                        <span>🎬 <strong>${v.title}</strong></span>
+                        <div>
+                            <button class="btn-edit" onclick="editVideo(${idx})">تعديل ✏️</button>
+                            <button class="btn-danger" onclick="deleteVideo(${idx})">حذف 🗑️</button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            const phones = getStorageItem('site_phones') || [];
+            const pContainer = document.getElementById('phonesListAdmin');
+            pContainer.innerHTML = '';
+            phones.forEach((p, idx) => {
+                pContainer.innerHTML += `
+                    <div class="list-row">
+                        <span>📱 ${p}</span>
+                        <button class="btn-danger" onclick="deletePhone(${idx})">حذف 🗑️</button>
+                    </div>
+                `;
+            });
+        }
+
+        // Manage Notes
+        function addOrUpdateNote() {
+            const title = document.getElementById('noteTitleIn').value;
+            const grade = document.getElementById('noteGradeIn').value;
+            const idx = parseInt(document.getElementById('editingNoteIndex').value);
+
+            if(!title) { alert('يرجى كتابة اسم المذكرة'); return; }
+
+            let notes = getStorageItem('site_notes') || [];
+
+            if(idx === -1) {
+                if(!tempNoteImgUrl) { alert('يرجى رفع غلاف المذكرة أولاً'); return; }
+                notes.unshift({ title, grade, img: tempNoteImgUrl });
+            } else {
+                notes[idx].title = title;
+                notes[idx].grade = grade;
+                if(tempNoteImgUrl) notes[idx].img = tempNoteImgUrl;
+                document.getElementById('editingNoteIndex').value = "-1";
+                document.getElementById('saveNoteBtn').innerText = "حفظ المذكرة للقائمة 🚀";
+            }
+
+            setStorageItem('site_notes', notes);
+            tempNoteImgUrl = "";
+            document.getElementById('noteTitleIn').value = '';
+            document.getElementById('noteGradeIn').value = '';
+            document.getElementById('noteFileStatus').innerText = '';
+            renderAdminLists();
+        }
+
+        function editNote(i) {
+            const notes = getStorageItem('site_notes') || [];
+            const note = notes[i];
+            document.getElementById('noteTitleIn').value = note.title;
+            document.getElementById('noteGradeIn').value = note.grade;
+            document.getElementById('editingNoteIndex').value = i;
+            document.getElementById('saveNoteBtn').innerText = "تحديث المذكرة ✏️";
+            document.getElementById('noteFileStatus').innerText = "(اختر صورة جديدة لو أردت تغيير الغلاف الحالي)";
+        }
+
+        function deleteNote(i) {
+            let notes = getStorageItem('site_notes') || [];
+            notes.splice(i, 1);
+            setStorageItem('site_notes', notes);
+            renderAdminLists();
+        }
+
+        // Manage Links
+        function addOrUpdateGroup() {
+            const name = document.getElementById('groupNameIn').value;
+            const link = document.getElementById('groupLinkIn').value;
+            const idx = parseInt(document.getElementById('editingGroupIndex').value);
+
+            if(!name || !link) return;
+
+            let groups = getStorageItem('site_groups') || [];
+
+            if(idx === -1) {
+                groups.push({ name, link });
+            } else {
+                groups[idx] = { name, link };
+                document.getElementById('editingGroupIndex').value = "-1";
+                document.getElementById('saveGroupBtn').innerText = "حفظ اللينك 🔗";
+            }
+
+            setStorageItem('site_groups', groups);
+            document.getElementById('groupNameIn').value = '';
+            document.getElementById('groupLinkIn').value = '';
+            renderAdminLists();
+        }
+
+        function editGroup(i) {
+            const groups = getStorageItem('site_groups') || [];
+            document.getElementById('groupNameIn').value = groups[i].name;
+            document.getElementById('groupLinkIn').value = groups[i].link;
+            document.getElementById('editingGroupIndex').value = i;
+            document.getElementById('saveGroupBtn').innerText = "تحديث اللينك ✏️";
+        }
+
+        function deleteGroup(i) {
+            let groups = getStorageItem('site_groups') || [];
+            groups.splice(i, 1);
+            setStorageItem('site_groups', groups);
+            renderAdminLists();
+        }
+
+        // Manage Videos
+        function addOrUpdateVideo() {
+            const title = document.getElementById('vidTitleIn').value;
+            const idx = parseInt(document.getElementById('editingVideoIndex').value);
+
+            if(!title) return;
+
+            let vids = getStorageItem('site_videos') || [];
+
+            if(idx === -1) {
+                if(!tempVidUrl) { alert('ادخل عنوان الفيديو وارفعه أولاً'); return; }
+                vids.unshift({ title, src: tempVidUrl });
+            } else {
+                vids[idx].title = title;
+                if(tempVidUrl) vids[idx].src = tempVidUrl;
+                document.getElementById('editingVideoIndex').value = "-1";
+                document.getElementById('saveVidBtn').innerText = "حفظ الفيديو 🎬";
+            }
+
+            setStorageItem('site_videos', vids);
+            tempVidUrl = "";
+            document.getElementById('vidTitleIn').value = '';
+            document.getElementById('vidFileStatus').innerText = '';
+            renderAdminLists();
+        }
+
+        function editVideo(i) {
+            const vids = getStorageItem('site_videos') || [];
+            document.getElementById('vidTitleIn').value = vids[i].title;
+            document.getElementById('editingVideoIndex').value = i;
+            document.getElementById('saveVidBtn').innerText = "تحديث الفيديو ✏️";
+            document.getElementById('vidFileStatus').innerText = "(اختر فيديو جديد لو أردت استبداله)";
+        }
+
+        function deleteVideo(i) {
+            let vids = getStorageItem('site_videos') || [];
+            vids.splice(i, 1);
+            setStorageItem('site_videos', vids);
+            renderAdminLists();
+        }
+
+        function addPhone() {
+            const p = document.getElementById('phoneIn').value;
+            if(!p) return;
+            let phones = getStorageItem('site_phones') || [];
+            phones.push(p);
+            setStorageItem('site_phones', phones);
+            document.getElementById('phoneIn').value = '';
+            renderAdminLists();
+        }
+
+        function deletePhone(i) {
+            let phones = getStorageItem('site_phones') || [];
+            phones.splice(i, 1);
+            setStorageItem('site_phones', phones);
+            renderAdminLists();
+        }
+
+        function saveAllChangesGlobal() {
+            let config = getStorageItem('site_config') || {};
+            config.siteName = document.getElementById('siteNameInput').value;
+            config.profName = document.getElementById('profNameInput').value;
+            config.profTitle = document.getElementById('profTitleInput').value;
+            config.profGrades = document.getElementById('profGradesInput').value;
+            config.profBio = document.getElementById('profBioInput').value;
+            if(tempProfImgUrl) config.profImg = tempProfImgUrl;
+            
+            setStorageItem('site_config', config);
+
+            const subDesc = {
+                sarf: document.getElementById('descSarf').value,
+                nahw: document.getElementById('descNahw').value,
+                balagha: document.getElementById('descBalagha').value,
+                adab: document.getElementById('descAdab').value
+            };
+            setStorageItem('site_subjects_desc', subDesc);
+
+            alert('تم حفظ كافة التعديلات والمحتوى أونلاين بنجاح! 💾✨');
+            goToMainSite();
+        }
+
+        async function clearAllSiteData() {
+            if(confirm('هل أنت تأكد من إعادة ضبط الموقع؟ سيمسح جميع بيانات الموقع للجميع.')) {
+                try {
+                    await siteDocRef.set({});
+                    siteData = {};
+                    alert('تم التصفير بنجاح!');
+                    location.reload();
+                } catch(e) {
+                    alert('حصل خطأ أثناء التصفير، تأكد من اتصال الإنترنت.');
+                }
+            }
+        }
+
+        function openOrderModal(title, grade) {
+            selectedNote = { title, grade };
+            document.getElementById('orderItemTitle').innerText = title;
+            document.getElementById('orderGrade').value = grade;
+            document.getElementById('orderModal').style.display = 'flex';
+        }
+
+        function closeOrderModal() { document.getElementById('orderModal').style.display = 'none'; }
+
+        function sendOrderData() {
+            const name = document.getElementById('orderName').value;
+            const grade = document.getElementById('orderGrade').value;
+            const role = document.getElementById('orderRole').value;
+            const city = document.getElementById('orderCity').value;
+
+            if(!name || !city) {
+                alert('يرجى ملء الاسم والمدينة/المحافظة لإتمام الطلب');
+                return;
+            }
+
+            const cleanP = primaryPhone.replace(/\s+/g,'');
+            const text = `السلام عليكم ورحمة الله وبركاته،%0Aأريد طلب المذكرة التالية:%0A- *المذكرة:* ${selectedNote.title}%0A- *الاسم:* ${name}%0A- *الصف الدراسي:* ${grade}%0A- *الصفة:* ${role}%0A- *المدينة/المحافظة:* ${city}`;
+            
+            window.open(`https://wa.me/20${cleanP}?text=${text}`, '_blank');
+            closeOrderModal();
+        }
+
+        window.onload = async () => {
+            await loadAllDataFromFirestore();
+            loadSiteData();
+        };
+    </script>
+</body>
+</html>
